@@ -1,5 +1,71 @@
 [
   {
+    "date": "2026-11-29",
+    "category": "Operations & Supply Chain",
+    "image": "insight-supply",
+    "imageAlt": "Supply chain operations",
+    "relatedServices": [
+      "supply-chain-operations"
+    ],
+    "relatedArticles": [],
+    "title": "Mapping Your Physical Flow to Reveal Hidden Constraints",
+    "summary": "Small businesses often struggle with inventory bottlenecks. By visualizing the movement of goods, you can identify where progress stalls and resolve it quickly.",
+    "sections": [
+      [
+        "The Visual Inventory Audit",
+        "Start by drawing a simple map of how a product moves from its storage location to the customer. For a local bakery, this involves tracing ingredients from the receiving door to the oven and finally to the display case. Label every point where the item sits still. If you notice a pile of flour sitting in the entryway for three hours before being shelved, you have discovered a point of friction that slows your entire production cycle."
+      ],
+      [
+        "Identifying Non-Value Adding Steps",
+        "Examine the gaps between steps. Does your team have to walk across the warehouse to find a packing tool? If so, relocate the tool to the primary workspace. Look for tasks that don't directly improve the product, such as constant sorting or re-stacking. In a small retail shop, this might mean keeping inventory organized by sales frequency rather than item category. Every step eliminated allows your business to respond to customer demand with significantly less effort and overhead."
+      ],
+      [
+        "Synchronizing Procurement with Output",
+        "Link your purchasing directly to your most current sales cycle rather than ordering in bulk based on vague guesses. If you own a boutique, track the time it takes for a restock order to arrive and adjust your reorder triggers accordingly. Use a physical card system or a simple shared spreadsheet that updates when a item is sold. This ensures your stock level matches your actual pace of sales, freeing up your capital and storage space simultaneously."
+      ]
+    ],
+    "keyTakeaways": [
+      "Eliminate physical movement that adds no value to the final product.",
+      "Align ordering cycles with actual sales velocity to maintain lean inventory."
+    ],
+    "slug": "ai-industry-2026-11-29-1",
+    "readTime": "2 min read",
+    "aiGenerated": true
+  },
+  {
+    "date": "2026-11-29",
+    "category": "Technology & AI",
+    "image": "insight-analytics",
+    "imageAlt": "Data and analytics workplace",
+    "relatedServices": [
+      "data-analytics-ai"
+    ],
+    "relatedArticles": [],
+    "title": "Applying Generative Tools to Routine Administrative Tasks",
+    "summary": "Artificial intelligence can simplify complex documentation tasks. Use these tools to manage repetitive text-based work so you can focus on core operations.",
+    "sections": [
+      [
+        "Starting with Document Summarization",
+        "Many small business owners spend hours reading through lengthy industry reports or customer feedback threads. Use generative tools to quickly summarize these documents. For instance, if you receive twenty customer emails regarding a recent service change, input those emails into an AI interface and ask for a summary of the top three pain points. This gives you a clear, objective view of customer sentiment without forcing you to manually tally every individual message for hours on end."
+      ],
+      [
+        "Drafting Standardized Responses",
+        "Drafting routine correspondence, such as appointment confirmations or service FAQs, is a drain on your creative energy. Create a set of instructions that tells the tool to write in your specific brand voice. For example, if you run a consultancy, create a template for common client questions. The AI generates a draft that includes your tone and key points, allowing you to review, edit, and send in seconds rather than starting every single response from a blank screen."
+      ],
+      [
+        "Maintaining Quality Control Through Review",
+        "Never let an automated system handle final output without human oversight. Think of the tool as an intern that drafts content that you must review for accuracy and brand consistency. If the tool suggests a schedule for your social media content, verify that the timing aligns with your local business hours. By keeping the final decision in your hands, you ensure that the efficiency gained does not come at the expense of your reputation or the quality of your services."
+      ]
+    ],
+    "keyTakeaways": [
+      "Use AI as a summarization tool to quickly distill large volumes of data into actionable insights.",
+      "Always keep human review at the center of the process to ensure brand alignment."
+    ],
+    "slug": "ai-industry-2026-11-29-2",
+    "readTime": "2 min read",
+    "aiGenerated": true
+  },
+  {
     "date": "2026-11-28",
     "category": "Industry Trends",
     "image": "insight-manufacturing",
