@@ -1,8 +1,20 @@
+import { createHash } from 'node:crypto';
 import { readFile, access } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { insights } from '../src/content/insights.js';
+
 const { staticRoutes } = await import(pathToFileURL(path.resolve('.ssr/entry-server.js')).href);
 const titles = new Set<string>();
+const thumbnailOwners = new Map<string, string>();
+for (const { slug, image } of insights) {
+  const thumbnail = await readFile(path.join('dist', 'images', `${image}-small.webp`));
+  const fingerprint = createHash('sha256').update(thumbnail).digest('hex');
+  const owner = thumbnailOwners.get(fingerprint);
+  if (owner) throw new Error(`Insights ${owner} and ${slug} share a thumbnail`);
+  thumbnailOwners.set(fingerprint, slug);
+}
+
 let links = 0,
   assets = 0,
   fragments = 0;

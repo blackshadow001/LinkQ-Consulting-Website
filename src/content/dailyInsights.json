@@ -2,8 +2,8 @@
   {
     "date": "2026-11-30",
     "category": "Technology & AI",
-    "image": "insight-analytics",
-    "imageAlt": "Data and analytics workplace",
+    "image": "daily-insights/ai-industry-2026-11-30-1",
+    "imageAlt": "Illustration for Integrating Machine Intelligence Into Your Decision Loops",
     "relatedServices": [
       "data-analytics-ai"
     ],
@@ -35,8 +35,8 @@
   {
     "date": "2026-11-30",
     "category": "Industry Trends",
-    "image": "insight-fmcg",
-    "imageAlt": "Consumer goods on shelves",
+    "image": "daily-insights/ai-industry-2026-11-30-2",
+    "imageAlt": "Illustration for Crafting Transparent Product Narratives Through Labeling",
     "relatedServices": [
       "fmcg-consulting"
     ],
@@ -68,8 +68,8 @@
   {
     "date": "2026-11-29",
     "category": "Operations & Supply Chain",
-    "image": "insight-supply",
-    "imageAlt": "Supply chain operations",
+    "image": "supply-cover",
+    "imageAlt": "Material handling equipment inside a distribution warehouse",
     "relatedServices": [
       "supply-chain-operations"
     ],
@@ -101,8 +101,8 @@
   {
     "date": "2026-11-29",
     "category": "Technology & AI",
-    "image": "insight-analytics",
-    "imageAlt": "Data and analytics workplace",
+    "image": "analytics-cover",
+    "imageAlt": "Colleagues reviewing work on laptops",
     "relatedServices": [
       "data-analytics-ai"
     ],
@@ -134,8 +134,8 @@
   {
     "date": "2026-11-28",
     "category": "Industry Trends",
-    "image": "insight-manufacturing",
-    "imageAlt": "Industrial machinery",
+    "image": "home-manufacturing",
+    "imageAlt": "Team members working along a production line",
     "relatedServices": [
       "manufacturing-consulting"
     ],
@@ -167,8 +167,8 @@
   {
     "date": "2026-11-28",
     "category": "Operations & Supply Chain",
-    "image": "insight-supply",
-    "imageAlt": "Supply chain operations",
+    "image": "supply-card",
+    "imageAlt": "A warehouse worker using a handheld device to check inventory",
     "relatedServices": [
       "supply-chain-operations"
     ],

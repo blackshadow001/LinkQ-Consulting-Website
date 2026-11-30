@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import { z } from 'zod';
+import { hasMatchingInsightImage, insightImageFingerprint } from './insight-images.js';
 
 const photoRecord = z.object({
   title: z.string().trim().min(1).max(240),
@@ -16,7 +17,7 @@ const photoRecord = z.object({
   width: z.number().nullish(),
 });
 
-export async function collectPhoto(query: string, used: Set<string>) {
+export async function collectPhoto(query: string, used: Set<string>, fingerprints: Set<bigint>) {
   const params = new URLSearchParams({
     q: query, source: 'wikimedia', license: 'by,by-sa,cc0,pdm', extension: 'jpg,jpeg',
     page_size: '12',
@@ -54,6 +55,9 @@ export async function collectPhoto(query: string, used: Set<string>) {
       const image = sharp(Buffer.concat(chunks), { limitInputPixels: 28_000_000 }).autoOrient();
       const resize = (width: number) => image.clone().resize({ width, withoutEnlargement: true }).webp({ quality: 83 }).toBuffer();
       const [large, small] = await Promise.all([resize(1200), resize(640)]);
+      const fingerprint = await insightImageFingerprint(small);
+      if (hasMatchingInsightImage(fingerprints, fingerprint)) continue;
+      fingerprints.add(fingerprint);
       used.add(photo.foreign_landing_url);
       return {
         large, small,

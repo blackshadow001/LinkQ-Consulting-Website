@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { insights, type InsightArticleData } from '../src/content/insights.js';
 
 import { collectPhoto } from './insight-sources.js';
+import { createInsightCover, insightImageFingerprint } from './insight-images.js';
 import { generateInsightFallback } from './generate-insight-fallback.js';
 
 const archive = new URL('../src/content/dailyInsights.json', import.meta.url);
@@ -12,11 +13,11 @@ const earliest = new Date(Date.parse(`${date}T00:00:00Z`) - 3 * 86_400_000).toIS
 const dryRun = process.argv.includes('--dry-run');
 
 const topics = [
-  { term: 'manufacturing', photoQuery: 'assembly line', headline: /manufacturing|industrial production|factory/i, service: 'manufacturing-consulting', image: 'insight-manufacturing', alt: 'Industrial machinery', category: 'Industry Trends' },
-  { term: 'supply chain', photoQuery: 'container port', headline: /supply chain|freight|logistics|cargo/i, service: 'supply-chain-operations', image: 'insight-supply', alt: 'Supply chain operations', category: 'Operations & Supply Chain' },
-  { term: 'artificial intelligence', photoQuery: 'server rack', headline: /artificial intelligence|machine learning|automated decision/i, service: 'data-analytics-ai', image: 'insight-analytics', alt: 'Data and analytics workplace', category: 'Technology & AI' },
-  { term: 'food labeling', photoQuery: 'supermarket shelves', headline: /food label|nutrition label|consumer product|food packaging/i, service: 'fmcg-consulting', image: 'insight-fmcg', alt: 'Consumer goods on shelves', category: 'Industry Trends' },
-  { term: 'education technology', photoQuery: 'computer lab', headline: /education technology|educational technology|digital learning|education data/i, service: 'education-consulting', image: 'insight-education', alt: 'Education technology setting', category: 'Industry Trends' },
+  { term: 'manufacturing', photoQuery: 'assembly line', headline: /manufacturing|industrial production|factory/i, service: 'manufacturing-consulting', category: 'Industry Trends' },
+  { term: 'supply chain', photoQuery: 'container port', headline: /supply chain|freight|logistics|cargo/i, service: 'supply-chain-operations', category: 'Operations & Supply Chain' },
+  { term: 'artificial intelligence', photoQuery: 'server rack', headline: /artificial intelligence|machine learning|automated decision/i, service: 'data-analytics-ai', category: 'Technology & AI' },
+  { term: 'food labeling', photoQuery: 'supermarket shelves', headline: /food label|nutrition label|consumer product|food packaging/i, service: 'fmcg-consulting', category: 'Industry Trends' },
+  { term: 'education technology', photoQuery: 'computer lab', headline: /education technology|educational technology|digital learning|education data/i, service: 'education-consulting', category: 'Industry Trends' },
 ] as const;
 type Topic = (typeof topics)[number];
 
@@ -56,8 +57,8 @@ function baseArticle(topic: Topic) {
   return {
     date,
     category: topic.category,
-    image: topic.image,
-    imageAlt: topic.alt,
+    image: '',
+    imageAlt: '',
     relatedServices: [topic.service],
     relatedArticles: [],
   };
@@ -83,9 +84,7 @@ async function publish() {
     article.source?.url,
     ...(article.sources?.map((source) => source.url) ?? []),
   ]));
-  const usedPhotos = new Set<string>();
-  const posts: InsightArticleData[] = [];
-  const photos: { name: string; large: Buffer; small: Buffer }[] = [];
+  const posts: { article: InsightArticleData; topic: Topic }[] = [];
 
   for (const { topic, item } of candidates) {
     const slug = `source-fr-${item.document_number.toLowerCase()}`;
@@ -105,20 +104,7 @@ async function publish() {
       source: { publisher: 'U.S. Federal Register', url: item.html_url, date: item.publication_date },
     };
 
-    if (!dryRun) {
-      const photo = await collectPhoto(topic.photoQuery, usedPhotos).catch((error: unknown) => {
-        console.warn(`Using the existing topic image for ${topic.term}: ${error}`);
-        return undefined;
-      });
-      if (photo) {
-        const name = `daily-insights/${slug}`;
-        photos.push({ name, large: photo.large, small: photo.small });
-        article.image = name;
-        article.imageAlt = photo.credit.title;
-        article.imageCredit = photo.credit;
-      }
-    }
-    posts.push(article);
+    posts.push({ article, topic });
     if (posts.length === 3) break;
   }
 
@@ -137,31 +123,49 @@ async function publish() {
     const selected = [topics[day % topics.length], topics[(day + 1) % topics.length]];
     const drafts = await generateInsightFallback(apiKey, selected.map(({ term }) => term), insights.map(({ title }) => title));
     for (const [index, draft] of drafts.entries()) {
+      const topic = selected[index];
       posts.push({
-        ...baseArticle(selected[index]),
-        ...draft,
-        slug: `ai-industry-${date}-${index + 1}`,
-        readTime: '2 min read',
-        aiGenerated: true,
+        topic,
+        article: {
+          ...baseArticle(topic),
+          ...draft,
+          slug: `ai-industry-${date}-${index + 1}`,
+          readTime: '2 min read',
+          aiGenerated: true,
+        },
       });
     }
   }
   if (dryRun) {
-    console.log(posts.map(({ title, source, aiGenerated }) => ({ title, source: source?.url, aiGenerated })));
+    console.log(posts.map(({ article: { title, source, aiGenerated } }) => ({ title, source: source?.url, aiGenerated })));
     return;
   }
 
-  if (photos.length) {
-    await mkdir(new URL('../public/images/daily-insights/', import.meta.url), { recursive: true });
-    for (const photo of photos) {
-      await writeFile(new URL(`../public/images/${photo.name}.webp`, import.meta.url), photo.large);
-      await writeFile(new URL(`../public/images/${photo.name}-small.webp`, import.meta.url), photo.small);
-    }
+  const usedPhotos = new Set(insights.flatMap(({ imageCredit }) => imageCredit ? [imageCredit.url] : []));
+  const fingerprints = new Set<bigint>();
+  const imageDirectory = new URL('../public/images/', import.meta.url);
+  for (const { image } of insights) {
+    const thumbnail = await readFile(new URL(`${image}-small.webp`, imageDirectory));
+    fingerprints.add(await insightImageFingerprint(thumbnail));
+  }
+
+  await mkdir(new URL('daily-insights/', imageDirectory), { recursive: true });
+  for (const { article, topic } of posts) {
+    const photo = await collectPhoto(topic.photoQuery, usedPhotos, fingerprints).catch((error: unknown) => {
+      console.warn(`Using a custom cover for ${article.slug}: ${error}`);
+      return undefined;
+    });
+    const cover = photo ?? await createInsightCover(article.slug, article.title, article.category);
+    article.image = `daily-insights/${article.slug}`;
+    article.imageAlt = photo?.credit.title ?? `Illustration for ${article.title}`;
+    if (photo) article.imageCredit = photo.credit;
+    await writeFile(new URL(`${article.image}.webp`, imageDirectory), cover.large);
+    await writeFile(new URL(`${article.image}-small.webp`, imageDirectory), cover.small);
   }
   const pending = new URL(`${archive.href}.tmp`);
-  await writeFile(pending, `${JSON.stringify([...posts, ...saved], null, 2)}\n`);
+  await writeFile(pending, `${JSON.stringify([...posts.map(({ article }) => article), ...saved], null, 2)}\n`);
   await rename(pending, archive);
-  const kind = posts[0].aiGenerated ? 'AI-written articles' : 'source briefings';
+  const kind = posts[0].article.aiGenerated ? 'AI-written articles' : 'source briefings';
   console.log(`Prepared ${posts.length} ${kind} for ${date}.`);
 }
 

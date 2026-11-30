@@ -68,7 +68,8 @@ The Daily Industry Insights workflow is scheduled for 8:47 a.m. India time. It p
 - To enable the fallback, add `GEMINI_API_KEY` as a GitHub Actions repository secret or set it in your local `.env`. Gemini 3.1 Flash-Lite has a free tier subject to quota. Without a key, days with no eligible notices are skipped.
 - Preview source matches or configured AI drafts locally with `npm run insights:publish -- --dry-run`. A preview can call Gemini but does not write posts or images.
 - Prepare posts and images locally with `npm run insights:publish`, then build the website to see them.
-- GitHub Actions verifies the build before committing the new posts and images to `main`. Deploy that commit to EC2 using your deployment process.
+- Each new source briefing or AI-written article gets an openly licensed photo checked against the Insights archive, or an illustrated cover made for that article when a suitable photo is unavailable.
+- GitHub Actions verifies the build before committing the new posts and images to `main`. The live EC2 site shows the batch once it deploys that commit. Set up an EC2 deployment trigger or scheduled sync for hands-off publishing.
 
 ## Global industry events
 
