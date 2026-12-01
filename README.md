@@ -26,6 +26,8 @@ npm run dev
 
 Open http://127.0.0.1:5173. The API listens on 127.0.0.1:3001 and Vite proxies `/api`. The local PostgreSQL server uses port 54329 and keeps data in the ignored `.local-db/` directory. Its credentials are for local development only. Stop it with Ctrl+C. If using an existing PostgreSQL server, set `DATABASE_URL` and omit `db:local`.
 
+The development server checks the public GitHub Insights archive on startup and every 15 minutes. New posts appear on the next page load, with covers served from the published GitHub revision when they are missing locally. The sync keeps the checked-in articles and local edits intact. If GitHub is unavailable, the site continues serving the local articles and any batch already synced in that session.
+
 On package managers that block install scripts, review and allow the Prisma engine/client, esbuild, and embedded PostgreSQL platform-package build scripts before generating or running. Do not enable arbitrary unreviewed scripts.
 
 ## Validation
