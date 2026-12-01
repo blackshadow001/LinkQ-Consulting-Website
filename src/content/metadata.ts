@@ -5,7 +5,7 @@ import { industries } from './industries';
 export const siteUrl = (import.meta.env.VITE_SITE_URL || '').trim().replace(/\/+$/, '');
 export const brandName = 'LinkQ Global Consulting';
 export const structuredDataId = 'page-structured-data';
-const brandAliases = ['LinkQ Global', 'LinkQ'];
+const brandAliases = ['LinkQ Global', 'LinkQ', 'Linkglobal'];
 
 export const staticRoutes = [
   '/',
