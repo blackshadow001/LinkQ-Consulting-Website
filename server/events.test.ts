@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { parseKoelnmesse, parseLinuxFoundation, uniqueEventArtwork } from './events.js';
+import { describe, expect, it, vi } from 'vitest';
+import { parseKoelnmesse, parseLinuxFoundation, startEventFeedRefresh, uniqueEventArtwork } from './events.js';
+
+const snapshots = vi.hoisted(() => ({ findUnique: vi.fn(), upsert: vi.fn() }));
+vi.mock('./db.js', () => ({ db: { eventFeedSnapshot: snapshots } }));
 
 describe('organizer event feeds', () => {
   it('keeps the organizer’s dates and registration link and skips cancelled events', () => {
@@ -76,5 +79,46 @@ describe('organizer event feeds', () => {
     };
     const events = uniqueEventArtwork(parseLinuxFoundation(`<script type="application/ld+json">${JSON.stringify(list)}</script>`));
     expect(events.map((event) => event.artwork?.url ?? null)).toEqual([item.image, null, null]);
+  });
+
+  it('refreshes soon after a snapshot becomes stale even if a check just missed it', async () => {
+    vi.useFakeTimers();
+    const firstCheck = new Date('2026-12-01T00:00:00Z');
+    vi.setSystemTime(firstCheck);
+    const recent = { fetchedAt: new Date(firstCheck.getTime() + 1500), events: [{ artwork: null }] };
+    snapshots.findUnique.mockResolvedValue(recent);
+    const linuxListing = {
+      '@type': 'ItemList',
+      itemListElement: [{
+        item: {
+          '@type': 'Event', name: 'New summit', startDate: '2027-03-01',
+          url: 'https://events.linuxfoundation.org/example-summit/',
+        },
+      }],
+    };
+    const tradeFair = `<div class="exh_holder"><div class="item" data-begin-date="2027-01-30">
+      <strong class="sort_fairname">New trade fair</strong><span class="date">30.01.2027, Cologne</span>
+      <a title="Info" href="https://www.koelnmesse.com/current-dates/">Organizer</a>
+      </div></div>`;
+    const fetchFixture = vi.fn(async (url: string) => new Response(url.includes('linuxfoundation')
+      ? `<script type="application/ld+json">${JSON.stringify(linuxListing)}</script>`
+      : tradeFair));
+    vi.stubGlobal('fetch', fetchFixture);
+    const stop = startEventFeedRefresh();
+    try {
+      await vi.advanceTimersByTimeAsync(6 * 60 * 60 * 1000);
+      expect(fetchFixture).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(15 * 60 * 1000);
+      expect(fetchFixture).toHaveBeenCalledTimes(2);
+      expect(snapshots.upsert).toHaveBeenCalledWith(expect.objectContaining({
+        where: { source: 'linux-foundation' },
+        update: expect.objectContaining({ events: [expect.objectContaining({ title: 'New summit' })] }),
+      }));
+    } finally {
+      stop();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      vi.resetAllMocks();
+    }
   });
 });

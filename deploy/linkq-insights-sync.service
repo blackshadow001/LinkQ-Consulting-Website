@@ -1,0 +1,20 @@
+[Unit]
+Description=Build and publish LinkQ's latest Insights
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=linkq
+Group=linkq
+EnvironmentFile=/etc/linkq/insights-sync
+Environment=NPM_CONFIG_CACHE=/var/lib/linkq-insights/npm-cache
+StateDirectory=linkq-insights
+StateDirectoryMode=0755
+ExecStart=/bin/bash /srv/linkq/deploy/sync-insights.sh
+TimeoutStartSec=20min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0022

@@ -5,6 +5,7 @@ import { eventArtworkUrl, eventCoverCount, industryEventSchema, publicEventUrl, 
 import { db } from './db.js';
 
 const refreshInterval = 6 * 60 * 60 * 1000;
+const refreshCheckInterval = 15 * 60 * 1000;
 const maxSnapshotAge = 7 * 24 * 60 * 60 * 1000;
 const clean = (text: string) => text.replace(/\s+/g, ' ').trim();
 const normalizeTitle = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -188,7 +189,9 @@ export function refreshEventFeeds() {
 
 export function startEventFeedRefresh() {
   void refreshEventFeeds();
-  const timer = setInterval(() => void refreshEventFeeds(), refreshInterval);
+  // Snapshots are timestamped after each download. Checking more often prevents
+  // a tick just before a snapshot expires from delaying refresh by six hours.
+  const timer = setInterval(() => void refreshEventFeeds(), refreshCheckInterval);
   timer.unref();
   return () => clearInterval(timer);
 }

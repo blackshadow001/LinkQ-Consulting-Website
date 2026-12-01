@@ -62,18 +62,43 @@ The request limiter allows five submissions per 15-minute window and keeps only 
 
 ## Daily Insights publishing
 
-The Daily Industry Insights workflow is scheduled for 8:47 a.m. India time. It publishes up to three briefings from recent U.S. Federal Register notices relevant to manufacturing, logistics, AI, FMCG, or education technology. Briefings link to the original notices and include short attributed excerpts when available. Licensed Wikimedia Commons photos found through Openverse are credited and saved as responsive WebP files. Existing topic images are used if an eligible photo cannot be downloaded.
+The Daily Industry Insights workflow is scheduled for 8:47 a.m. India time, with a second attempt at 11:23 a.m. if the first has yet to publish. GitHub can delay either scheduled run. It publishes up to three briefings from recent U.S. Federal Register notices relevant to manufacturing, logistics, AI, FMCG, or education technology. Briefings link to the original notices and include short attributed excerpts when available. Licensed Wikimedia Commons photos found through Openverse are credited and saved as responsive WebP files.
 
-- When there are no eligible new notices, an optional Gemini fallback creates two evergreen articles about rotating industry topics. Each uses an existing topic image and carries an AI-written label. A day with any source briefings uses those alone.
+- When there are no eligible new notices, an optional Gemini fallback creates two evergreen articles about rotating industry topics and labels them AI-written. A day with any source briefings uses those alone.
 - To enable the fallback, add `GEMINI_API_KEY` as a GitHub Actions repository secret or set it in your local `.env`. Gemini 3.1 Flash-Lite has a free tier subject to quota. Without a key, days with no eligible notices are skipped.
 - Preview source matches or configured AI drafts locally with `npm run insights:publish -- --dry-run`. A preview can call Gemini but does not write posts or images.
 - Prepare posts and images locally with `npm run insights:publish`, then build the website to see them.
 - Each new source briefing or AI-written article gets an openly licensed photo checked against the Insights archive, or an illustrated cover made for that article when a suitable photo is unavailable.
-- GitHub Actions verifies the build before committing the new posts and images to `main`. The live EC2 site shows the batch once it deploys that commit. Set up an EC2 deployment trigger or scheduled sync for hands-off publishing.
+- GitHub Actions verifies each batch before committing new posts and images to `main`. The run summary reports the commit or explains that no new batch was committed.
+
+### Automatic Insights updates on EC2
+
+On the Linux host using the deployment layout below, the optional systemd timer checks GitHub every 15 minutes. It builds from the server checkout with the latest published Insights archive and images, verifies the build, and swaps the static release only after verification succeeds. Failed builds leave the current release available. The timer needs read access to the checkout and outbound access to GitHub and the package registry.
+
+1. Deploy the current project to `/srv/linkq` using the VPS steps below. Create `/etc/linkq/insights-sync` containing `VITE_SITE_URL=https://linkqglobal.com` or your approved HTTPS origin.
+2. Install the units and build the first managed release.
+
+   ```sh
+   cd /srv/linkq
+   sudo install -m 644 deploy/linkq-insights-sync.service deploy/linkq-insights-sync.timer /etc/systemd/system/
+   sudo systemctl daemon-reload
+   sudo systemctl start linkq-insights-sync.service
+   sudo test -f /var/lib/linkq-insights/current/insights/index.html
+   ```
+
+3. After the first build succeeds, point the existing static site at the managed release. Run the `mv` and `ln` steps only on the first switch and choose an unused backup path.
+
+   ```sh
+   sudo mv -T /srv/linkq/dist /srv/linkq/dist.before-insights-sync
+   sudo ln -s /var/lib/linkq-insights/current /srv/linkq/dist
+   sudo systemctl enable --now linkq-insights-sync.timer
+   ```
+
+4. Check the latest articles on the public Insights page and review sync logs with `journalctl -u linkq-insights-sync.service`. While `/srv/linkq/dist` points at the managed release, run production builds through the service so Vite doesn't empty the active output. Deploy backend code and database migrations through the normal VPS process.
 
 ## Global industry events
 
-The server reads upcoming listings from the [Koelnmesse trade fair calendar](https://www.koelnmesse.com/current-dates/all-trade-fairs/) and the [Linux Foundation event calendar](https://events.linuxfoundation.org/about/calendar/). It refreshes at startup and every six hours while running, storing the last successful snapshot for each source in PostgreSQL. Expired listings are removed from the directory. If an organizer feed is unavailable, its last successful snapshot can be used for up to seven days. No API key is required for these sources.
+The server reads upcoming listings from the [Koelnmesse trade fair calendar](https://www.koelnmesse.com/current-dates/all-trade-fairs/) and the [Linux Foundation event calendar](https://events.linuxfoundation.org/about/calendar/). It checks at startup and every 15 minutes for snapshots that are at least six hours old, storing the last successful refresh for each source in PostgreSQL. Expired listings are removed from the directory. If an organizer feed is unavailable, its last successful snapshot can be used for up to seven days. No API key is required for these sources.
 
 The public site reads `GET /api/events` and uses a common server shell for new event detail links between builds. Organizer banners and logos come from the two allowlisted organizer image hosts via `GET /api/events/:slug/artwork`. Events with missing or shared artwork get individual illustrated covers. Registration goes to an official registration link when the source supplies one, or to the organizer’s event page. LinkQ does not collect event registrations.
 

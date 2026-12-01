@@ -3,6 +3,8 @@ name: Daily Industry Insights
 on:
   schedule:
     - cron: '17 3 * * *'
+    # Retry at 11:23 IST if the first run hasn't published a batch.
+    - cron: '53 5 * * *'
   workflow_dispatch:
 
 permissions:
@@ -31,6 +33,7 @@ jobs:
       - name: Verify and publish
         run: |
           if git diff --quiet -- src/content/dailyInsights.json; then
+            echo 'No new Insights batch was committed. Check the preparation step for details.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           npm run build
@@ -43,3 +46,4 @@ jobs:
           fi
           git commit -m "Publish daily industry insights"
           git push origin HEAD:main
+          printf 'Published Insights to main in commit %s.\n' "$(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
